@@ -1,0 +1,2556 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "系统与存储",
+  "project_subdirection": "畸形字节流对抗编解码",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "质量保障",
+    "技术讨论",
+    "部署运维"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "方向、整面覆盖、空间差分、原件证据有相互独立的未占用入口。",
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/difference.py",
+        "sandweave/handover.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "边界、成品和持久化走查尚无可验证的困难级真实故障。",
+      "source_anchors": [
+        "sandweave/walkthrough.py",
+        "sandweave/codec.py"
+      ]
+    },
+    "代码重构": {
+      "status": "unsupported",
+      "reason": "行边界、复读、版本及持久化职责已有清晰分界，本轮尚无独立的改造规模和必要兼容条件。",
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/codec.py",
+        "sandweave/handover.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "行缺测、矩形摘件、修订历史均有可增加直接操作价值的现行入口。",
+      "source_anchors": [
+        "sandweave/gaps.py",
+        "sandweave/artifact.py",
+        "sandweave/history.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "现有 Python 标准库与同一制件版本内的合法行表达没有经过验证的迁移目标。",
+      "source_anchors": [
+        "sandweave/codec.py",
+        "sandweave/archive_db.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "可用独立金样核对实际坐标和制件层间的拒收状态，以及发布留存。",
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/handover.py",
+        "sandweave/walkthrough.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "现有走查与样件重建可用。本轮拟定的异常样件、回读证据和副本交接各自归入质量或部署交付。",
+      "source_anchors": [
+        "sandweave/specimens.py",
+        "sandweave/walkthrough.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "既有三种制件策略可在共用图纸和旧读端上实测表示取舍。",
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/codec.py",
+        "sandweave/examples.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "unsupported",
+      "reason": "坏件拒收原因在现有入口可定位，未核实需要独立诊断的异常结论。",
+      "source_anchors": [
+        "sandweave/faults.py",
+        "sandweave/rowframe.py",
+        "sandweave/walkthrough.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "以归档库重起、严格原件核验和交接事务作为可验证的接替部署依据。",
+      "source_anchors": [
+        "sandweave/server.py",
+        "sandweave/archive_db.py",
+        "sandweave/receipt.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "unsupported",
+      "reason": "现有工作被压痕图复读与归档直接决定，未核实需跨独立系统的交付。",
+      "source_anchors": [
+        "sandweave/operations.py",
+        "sandweave/server.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "技术讨论": 15,
+      "部署运维": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "panel",
+      "label": "型面",
+      "relations": [
+        "revision.belongs_to.panel",
+        "full.belongs_to.panel"
+      ],
+      "invariants": [
+        "同一型面固定整面坐标系"
+      ]
+    },
+    {
+      "id": "revision",
+      "label": "修订",
+      "relations": [
+        "receipt.binds.revision"
+      ],
+      "invariants": [
+        "正整数，允许跳号，现行只前进"
+      ]
+    },
+    {
+      "id": "full",
+      "label": "整面范围",
+      "relations": [
+        "view.inside.full"
+      ],
+      "invariants": [
+        "宽高有界、坐标半开"
+      ]
+    },
+    {
+      "id": "view",
+      "label": "可见窗口",
+      "relations": [
+        "row.within.view"
+      ],
+      "invariants": [
+        "摘件始终限制在原整面内"
+      ]
+    },
+    {
+      "id": "row",
+      "label": "测深行",
+      "relations": [
+        "cell.belongs_to.row"
+      ],
+      "invariants": [
+        "准确复原指定宽度及行序"
+      ]
+    },
+    {
+      "id": "cell",
+      "label": "测点",
+      "relations": [
+        "cell.located_in.view"
+      ],
+      "invariants": [
+        "实测、缺测、遮罩互斥"
+      ]
+    },
+    {
+      "id": "wire",
+      "label": "制件",
+      "relations": [
+        "wire.represents.revision"
+      ],
+      "invariants": [
+        "只有同时通过外封和行复核时可见"
+      ]
+    },
+    {
+      "id": "receipt",
+      "label": "交接回执",
+      "relations": [
+        "receipt.binds.wire"
+      ],
+      "invariants": [
+        "摘要绑定精确字节，同摘要重投不新增记录"
+      ]
+    },
+    {
+      "id": "handover",
+      "label": "现行记录",
+      "relations": [
+        "handover.references.receipt"
+      ],
+      "invariants": [
+        "事务提交时指向完整可复读图"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "wire",
+      "states": [
+        "received",
+        "envelope_verified",
+        "decoded",
+        "rejected"
+      ],
+      "transitions": [
+        "received->envelope_verified",
+        "received->rejected",
+        "envelope_verified->decoded",
+        "envelope_verified->rejected"
+      ],
+      "invariants": [
+        "所有行严格复读之前不返回点数据"
+      ]
+    },
+    {
+      "subject": "row",
+      "states": [
+        "framed",
+        "checksum_verified",
+        "expanded",
+        "rejected"
+      ],
+      "transitions": [
+        "framed->checksum_verified",
+        "framed->rejected",
+        "checksum_verified->expanded",
+        "checksum_verified->rejected"
+      ],
+      "invariants": [
+        "窗口宽度越界无法进入已展开状态"
+      ]
+    },
+    {
+      "subject": "view",
+      "states": [
+        "full",
+        "excerpt"
+      ],
+      "transitions": [
+        "full->excerpt",
+        "excerpt->excerpt"
+      ],
+      "invariants": [
+        "摘件可再裁取，不能经裁取恢复为整面"
+      ]
+    },
+    {
+      "subject": "receipt",
+      "states": [
+        "candidate",
+        "confirmed",
+        "repeated",
+        "refused"
+      ],
+      "transitions": [
+        "candidate->confirmed",
+        "candidate->refused",
+        "confirmed->repeated"
+      ],
+      "invariants": [
+        "同摘要重试保留首次回执"
+      ]
+    },
+    {
+      "subject": "handover",
+      "states": [
+        "unseen",
+        "current",
+        "historical"
+      ],
+      "transitions": [
+        "unseen->current",
+        "current->historical"
+      ],
+      "invariants": [
+        "改现行时以所见版为前置条件，旧确认为历史"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "封套",
+      "occupied_by": [
+        "inspect"
+      ],
+      "available": true
+    },
+    {
+      "family": "测深行",
+      "occupied_by": [
+        "inspect"
+      ],
+      "available": true
+    },
+    {
+      "family": "测点",
+      "occupied_by": [
+        "point"
+      ],
+      "available": true
+    },
+    {
+      "family": "缺测段",
+      "occupied_by": [
+        "gaps"
+      ],
+      "available": true
+    },
+    {
+      "family": "矩形",
+      "occupied_by": [
+        "coverage"
+      ],
+      "available": true
+    },
+    {
+      "family": "型面交集",
+      "occupied_by": [
+        "compare"
+      ],
+      "available": true
+    },
+    {
+      "family": "状态变化",
+      "occupied_by": [
+        "compare"
+      ],
+      "available": true
+    },
+    {
+      "family": "摘件",
+      "occupied_by": [
+        "crop"
+      ],
+      "available": true
+    },
+    {
+      "family": "成品",
+      "occupied_by": [
+        "mint"
+      ],
+      "available": true
+    },
+    {
+      "family": "行表达",
+      "occupied_by": [
+        "mint"
+      ],
+      "available": true
+    },
+    {
+      "family": "发布回执",
+      "occupied_by": [
+        "publish"
+      ],
+      "available": true
+    },
+    {
+      "family": "现行修订",
+      "occupied_by": [
+        "publish"
+      ],
+      "available": true
+    },
+    {
+      "family": "整面原件",
+      "occupied_by": [
+        "publish"
+      ],
+      "available": true
+    },
+    {
+      "family": "归档字节",
+      "occupied_by": [
+        "recall"
+      ],
+      "available": true
+    },
+    {
+      "family": "型面历史",
+      "occupied_by": [
+        "history"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "envelope-length",
+      "anchor": "已有 open_envelope 可见行为",
+      "entry": "POST /api/inspect",
+      "distinct_outcome": "入口可以把完整或损件的可见性界定在同一字节边界",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "row-boundary",
+      "anchor": "已有 decode 可见行为",
+      "entry": "POST /api/inspect",
+      "distinct_outcome": "内层复核可引用明确的可见行和列宽",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "cell-state",
+      "anchor": "已有 position 可见行为",
+      "entry": "POST /api/point",
+      "distinct_outcome": "任何重新解释方向或位置的操作都可核对三态",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "row-gaps",
+      "anchor": "已有 gap_segments 可见行为",
+      "entry": "POST /api/gaps",
+      "distinct_outcome": "行缺测段可供跨行位置选择",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "area-verdict",
+      "anchor": "已有 assess 可见行为",
+      "entry": "POST /api/coverage",
+      "distinct_outcome": "齐测事实可供区域交付复核",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "difference-overlap",
+      "anchor": "已有 compare 可见行为",
+      "entry": "POST /api/compare",
+      "distinct_outcome": "现有差分可提供复扫配准后的比较依据",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "difference-state",
+      "anchor": "已有 compare 可见行为",
+      "entry": "POST /api/compare",
+      "distinct_outcome": "差分状态可供多源覆盖判断",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "absolute-view",
+      "anchor": "已有 excerpt 可见行为",
+      "entry": "POST /api/crop",
+      "distinct_outcome": "区域编辑可复用原面和可见窗口的几何边界",
+      "mechanism": "export_freeze"
+    },
+    {
+      "id": "readback-release",
+      "anchor": "已有 deliver 可见行为",
+      "entry": "POST /api/mint",
+      "distinct_outcome": "新制品可共用复读门槛作为发布护栏",
+      "mechanism": "export_freeze"
+    },
+    {
+      "id": "row-choice",
+      "anchor": "已有 encode 可见行为",
+      "entry": "POST /api/mint",
+      "distinct_outcome": "可从实际混合行和定长行衡量表示差异",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "exact-repetition",
+      "anchor": "已有 publish 可见行为",
+      "entry": "POST /api/publish",
+      "distinct_outcome": "独立交接操作可绑定既有确认事实",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "publish-compare",
+      "anchor": "已有 publish 可见行为",
+      "entry": "POST /api/publish",
+      "distinct_outcome": "继续共享交接目录时可验证是否误写当前版",
+      "mechanism": "concurrency"
+    },
+    {
+      "id": "release-scope",
+      "anchor": "已有 publish 可见行为",
+      "entry": "POST /api/publish",
+      "distinct_outcome": "作用域独立于窗口宽高可供派生件明确授权",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "archive-recall",
+      "anchor": "已有 read_verified 可见行为",
+      "entry": "POST /api/recall",
+      "distinct_outcome": "归档原件可作为证据与副本的独立校验线",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "archive-history",
+      "anchor": "已有 history 可见行为",
+      "entry": "POST /api/history",
+      "distinct_outcome": "多修订操作只能把真实存档当作证据",
+      "mechanism": "snapshot_consistency"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "mint",
+      "description": "编码节省字节与可兼容复读需同时成立",
+      "observable_failure": "同值改变或错误源表得到制件"
+    },
+    {
+      "workflow_id": "inspect",
+      "description": "行级定位和整图可见性需要同时保持",
+      "observable_failure": "损坏后仍显示读数"
+    },
+    {
+      "workflow_id": "point",
+      "description": "合法零与缺测的表示不能互换",
+      "observable_failure": "零点误当无读数"
+    },
+    {
+      "workflow_id": "gaps",
+      "description": "遮罩不能顺着缺测连成一段",
+      "observable_failure": "已遮区域被安排复测"
+    },
+    {
+      "workflow_id": "coverage",
+      "description": "全遮罩、缺测与整数门限联动",
+      "observable_failure": "全遮罩判为已齐测或复测"
+    },
+    {
+      "workflow_id": "compare",
+      "description": "宽度和起点不同仍可有有意义的交集",
+      "observable_failure": "拿不重合的实测做差"
+    },
+    {
+      "workflow_id": "crop",
+      "description": "摘件可重读但是不能通过整幅归档入口",
+      "observable_failure": "局部图被接为整幅"
+    },
+    {
+      "workflow_id": "publish",
+      "description": "精确字节重投和向前修订是不同的可见承诺",
+      "observable_failure": "错件过门或重复生成历史"
+    },
+    {
+      "workflow_id": "recall",
+      "description": "持久条目存在与可完整复读需要各自确认",
+      "observable_failure": "损件被下载或旧表示被新制件代替"
+    },
+    {
+      "workflow_id": "history",
+      "description": "修订编号可跳跃，分页边界与当前修订含义不同",
+      "observable_failure": "丢掉旧修订或呈现不存在修订"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "dev-envelope-length",
+      "task_type": "功能开发",
+      "capability_family": "封套",
+      "subject": "封套",
+      "state": "完整边界",
+      "invariant": "外封长度与剩余字节完全吻合",
+      "observable": "截尾和尾随字节定位不同",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/envelope.py",
+        "sandweave/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/envelope.py",
+          "sandweave/cursor.py"
+        ],
+        "functions": [
+          "open_envelope"
+        ]
+      },
+      "extension_seam_id": "envelope-length"
+    },
+    {
+      "id": "dev-row-boundary",
+      "task_type": "功能开发",
+      "capability_family": "测深行",
+      "subject": "测深行",
+      "state": "窗口中",
+      "invariant": "每行按物理顺序恰好覆盖宽度",
+      "observable": "行出错时保留物理行号和偏移",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "decode"
+        ]
+      },
+      "extension_seam_id": "row-boundary"
+    },
+    {
+      "id": "dev-cell-state",
+      "task_type": "功能开发",
+      "capability_family": "测点",
+      "subject": "测点",
+      "state": "带状态",
+      "invariant": "零值仍是实测，遮罩有意给出",
+      "observable": "取出该点深度及类别",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "point"
+      ],
+      "source_anchors": [
+        "sandweave/cells.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/cells.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "position"
+        ]
+      },
+      "extension_seam_id": "cell-state"
+    },
+    {
+      "id": "dev-row-gaps",
+      "task_type": "功能开发",
+      "capability_family": "缺测段",
+      "subject": "缺测段",
+      "state": "连续",
+      "invariant": "遮罩使缺测段中断",
+      "observable": "原坐标给出缺测的半开端点",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "gaps"
+      ],
+      "source_anchors": [
+        "sandweave/gaps.py",
+        "sandweave/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/gaps.py",
+          "sandweave/model.py"
+        ],
+        "functions": [
+          "gap_segments"
+        ]
+      },
+      "extension_seam_id": "row-gaps"
+    },
+    {
+      "id": "dev-area-verdict",
+      "task_type": "功能开发",
+      "capability_family": "矩形",
+      "subject": "矩形",
+      "state": "应测",
+      "invariant": "遮罩不参与分母，零应测独立判断",
+      "observable": "门限结果和应测数量一并返回",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "coverage"
+      ],
+      "source_anchors": [
+        "sandweave/coverage.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/coverage.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      },
+      "extension_seam_id": "area-verdict"
+    },
+    {
+      "id": "dev-difference-overlap",
+      "task_type": "功能开发",
+      "capability_family": "型面交集",
+      "subject": "型面交集",
+      "state": "对读",
+      "invariant": "只在同整面坐标系的交集解释数值差",
+      "observable": "对读数量与最大差和相应坐标",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      },
+      "extension_seam_id": "difference-overlap"
+    },
+    {
+      "id": "dev-difference-state",
+      "task_type": "功能开发",
+      "capability_family": "状态变化",
+      "subject": "状态变化",
+      "state": "共同窗口",
+      "invariant": "仅共有实测产生数值差",
+      "observable": "缺测、实测及遮罩转变另有统计",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/cells.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/cells.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      },
+      "extension_seam_id": "difference-state"
+    },
+    {
+      "id": "dev-absolute-view",
+      "task_type": "功能开发",
+      "capability_family": "摘件",
+      "subject": "摘件",
+      "state": "可复读",
+      "invariant": "局部窗口用原物理坐标且只能缩小",
+      "observable": "再摘的左上角与原坐标一致",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "crop"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "excerpt"
+        ]
+      },
+      "extension_seam_id": "absolute-view"
+    },
+    {
+      "id": "dev-readback-release",
+      "task_type": "功能开发",
+      "capability_family": "成品",
+      "subject": "成品",
+      "state": "可下载",
+      "invariant": "对用户可见前成品复读等于源表",
+      "observable": "合法制件返回二进制，非法不返回",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/sourceform.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/sourceform.py"
+        ],
+        "functions": [
+          "deliver"
+        ]
+      },
+      "extension_seam_id": "readback-release"
+    },
+    {
+      "id": "dev-row-choice",
+      "task_type": "功能开发",
+      "capability_family": "行表达",
+      "subject": "行表达",
+      "state": "兼容",
+      "invariant": "不同可接受表达仍复原同深度状态",
+      "observable": "同图复读摘要可不同，三态相同",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/flat.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/flat.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      },
+      "extension_seam_id": "row-choice"
+    },
+    {
+      "id": "dev-exact-repetition",
+      "task_type": "功能开发",
+      "capability_family": "发布回执",
+      "subject": "发布回执",
+      "state": "重复",
+      "invariant": "相同摘要重复提交同一回执",
+      "observable": "重投前后仅一条记录",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "extension_seam_id": "exact-repetition"
+    },
+    {
+      "id": "dev-publish-compare",
+      "task_type": "功能开发",
+      "capability_family": "现行修订",
+      "subject": "现行修订",
+      "state": "竞争",
+      "invariant": "更高修订且所见等于事务内现行版",
+      "observable": "不匹配返回冲突且修订不前进",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "extension_seam_id": "publish-compare"
+    },
+    {
+      "id": "dev-release-scope",
+      "task_type": "功能开发",
+      "capability_family": "整面原件",
+      "subject": "整面原件",
+      "state": "确认",
+      "invariant": "即使摘件尺寸等于整面也拒收",
+      "observable": "摘件检验通过但交接失败",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/artifact.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/artifact.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "extension_seam_id": "release-scope"
+    },
+    {
+      "id": "dev-archive-recall",
+      "task_type": "功能开发",
+      "capability_family": "归档字节",
+      "subject": "归档字节",
+      "state": "校验后取回",
+      "invariant": "摘要、元信息与原件三者一致",
+      "observable": "精确下载或损坏故障",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "recall"
+      ],
+      "source_anchors": [
+        "sandweave/recall.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/recall.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "read_verified"
+        ]
+      },
+      "extension_seam_id": "archive-recall"
+    },
+    {
+      "id": "dev-archive-history",
+      "task_type": "功能开发",
+      "capability_family": "型面历史",
+      "subject": "型面历史",
+      "state": "分页",
+      "invariant": "现行和列表来自同读事务，修订号可跳",
+      "observable": "返回历史游标以及现行修订",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "history"
+      ],
+      "source_anchors": [
+        "sandweave/history.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/history.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "history"
+        ]
+      },
+      "extension_seam_id": "archive-history"
+    },
+    {
+      "id": "flow-envelope-length",
+      "task_type": "功能优化",
+      "capability_family": "封套",
+      "subject": "封套",
+      "state": "完整边界",
+      "invariant": "外封长度与剩余字节完全吻合",
+      "observable": "截尾和尾随字节定位不同",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/envelope.py",
+        "sandweave/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/envelope.py",
+          "sandweave/cursor.py"
+        ],
+        "functions": [
+          "open_envelope"
+        ]
+      }
+    },
+    {
+      "id": "flow-row-boundary",
+      "task_type": "功能优化",
+      "capability_family": "测深行",
+      "subject": "测深行",
+      "state": "窗口中",
+      "invariant": "每行按物理顺序恰好覆盖宽度",
+      "observable": "行出错时保留物理行号和偏移",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "decode"
+        ]
+      }
+    },
+    {
+      "id": "flow-cell-state",
+      "task_type": "功能优化",
+      "capability_family": "测点",
+      "subject": "测点",
+      "state": "带状态",
+      "invariant": "零值仍是实测，遮罩有意给出",
+      "observable": "取出该点深度及类别",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "point"
+      ],
+      "source_anchors": [
+        "sandweave/cells.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/cells.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "position"
+        ]
+      }
+    },
+    {
+      "id": "flow-row-gaps",
+      "task_type": "功能优化",
+      "capability_family": "缺测段",
+      "subject": "缺测段",
+      "state": "连续",
+      "invariant": "遮罩使缺测段中断",
+      "observable": "原坐标给出缺测的半开端点",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "gaps"
+      ],
+      "source_anchors": [
+        "sandweave/gaps.py",
+        "sandweave/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/gaps.py",
+          "sandweave/model.py"
+        ],
+        "functions": [
+          "gap_segments"
+        ]
+      }
+    },
+    {
+      "id": "flow-area-verdict",
+      "task_type": "功能优化",
+      "capability_family": "矩形",
+      "subject": "矩形",
+      "state": "应测",
+      "invariant": "遮罩不参与分母，零应测独立判断",
+      "observable": "门限结果和应测数量一并返回",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "coverage"
+      ],
+      "source_anchors": [
+        "sandweave/coverage.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/coverage.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "flow-difference-overlap",
+      "task_type": "功能优化",
+      "capability_family": "型面交集",
+      "subject": "型面交集",
+      "state": "对读",
+      "invariant": "只在同整面坐标系的交集解释数值差",
+      "observable": "对读数量与最大差和相应坐标",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "flow-difference-state",
+      "task_type": "功能优化",
+      "capability_family": "状态变化",
+      "subject": "状态变化",
+      "state": "共同窗口",
+      "invariant": "仅共有实测产生数值差",
+      "observable": "缺测、实测及遮罩转变另有统计",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/cells.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/cells.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "flow-absolute-view",
+      "task_type": "功能优化",
+      "capability_family": "摘件",
+      "subject": "摘件",
+      "state": "可复读",
+      "invariant": "局部窗口用原物理坐标且只能缩小",
+      "observable": "再摘的左上角与原坐标一致",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "crop"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "excerpt"
+        ]
+      }
+    },
+    {
+      "id": "flow-readback-release",
+      "task_type": "功能优化",
+      "capability_family": "成品",
+      "subject": "成品",
+      "state": "可下载",
+      "invariant": "对用户可见前成品复读等于源表",
+      "observable": "合法制件返回二进制，非法不返回",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/sourceform.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/sourceform.py"
+        ],
+        "functions": [
+          "deliver"
+        ]
+      }
+    },
+    {
+      "id": "flow-row-choice",
+      "task_type": "功能优化",
+      "capability_family": "行表达",
+      "subject": "行表达",
+      "state": "兼容",
+      "invariant": "不同可接受表达仍复原同深度状态",
+      "observable": "同图复读摘要可不同，三态相同",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/flat.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/flat.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      }
+    },
+    {
+      "id": "flow-exact-repetition",
+      "task_type": "功能优化",
+      "capability_family": "发布回执",
+      "subject": "发布回执",
+      "state": "重复",
+      "invariant": "相同摘要重复提交同一回执",
+      "observable": "重投前后仅一条记录",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "flow-publish-compare",
+      "task_type": "功能优化",
+      "capability_family": "现行修订",
+      "subject": "现行修订",
+      "state": "竞争",
+      "invariant": "更高修订且所见等于事务内现行版",
+      "observable": "不匹配返回冲突且修订不前进",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "flow-release-scope",
+      "task_type": "功能优化",
+      "capability_family": "整面原件",
+      "subject": "整面原件",
+      "state": "确认",
+      "invariant": "即使摘件尺寸等于整面也拒收",
+      "observable": "摘件检验通过但交接失败",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/artifact.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/artifact.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "flow-archive-recall",
+      "task_type": "功能优化",
+      "capability_family": "归档字节",
+      "subject": "归档字节",
+      "state": "校验后取回",
+      "invariant": "摘要、元信息与原件三者一致",
+      "observable": "精确下载或损坏故障",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "recall"
+      ],
+      "source_anchors": [
+        "sandweave/recall.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/recall.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "read_verified"
+        ]
+      }
+    },
+    {
+      "id": "flow-archive-history",
+      "task_type": "功能优化",
+      "capability_family": "型面历史",
+      "subject": "型面历史",
+      "state": "分页",
+      "invariant": "现行和列表来自同读事务，修订号可跳",
+      "observable": "返回历史游标以及现行修订",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "history"
+      ],
+      "source_anchors": [
+        "sandweave/history.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/history.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "history"
+        ]
+      }
+    },
+    {
+      "id": "qa-envelope-length",
+      "task_type": "质量保障",
+      "capability_family": "封套",
+      "subject": "封套",
+      "state": "完整边界",
+      "invariant": "外封长度与剩余字节完全吻合",
+      "observable": "截尾和尾随字节定位不同",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/envelope.py",
+        "sandweave/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/envelope.py",
+          "sandweave/cursor.py"
+        ],
+        "functions": [
+          "open_envelope"
+        ]
+      }
+    },
+    {
+      "id": "qa-row-boundary",
+      "task_type": "质量保障",
+      "capability_family": "测深行",
+      "subject": "测深行",
+      "state": "窗口中",
+      "invariant": "每行按物理顺序恰好覆盖宽度",
+      "observable": "行出错时保留物理行号和偏移",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "decode"
+        ]
+      }
+    },
+    {
+      "id": "qa-cell-state",
+      "task_type": "质量保障",
+      "capability_family": "测点",
+      "subject": "测点",
+      "state": "带状态",
+      "invariant": "零值仍是实测，遮罩有意给出",
+      "observable": "取出该点深度及类别",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "point"
+      ],
+      "source_anchors": [
+        "sandweave/cells.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/cells.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "position"
+        ]
+      }
+    },
+    {
+      "id": "qa-row-gaps",
+      "task_type": "质量保障",
+      "capability_family": "缺测段",
+      "subject": "缺测段",
+      "state": "连续",
+      "invariant": "遮罩使缺测段中断",
+      "observable": "原坐标给出缺测的半开端点",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "gaps"
+      ],
+      "source_anchors": [
+        "sandweave/gaps.py",
+        "sandweave/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/gaps.py",
+          "sandweave/model.py"
+        ],
+        "functions": [
+          "gap_segments"
+        ]
+      }
+    },
+    {
+      "id": "qa-area-verdict",
+      "task_type": "质量保障",
+      "capability_family": "矩形",
+      "subject": "矩形",
+      "state": "应测",
+      "invariant": "遮罩不参与分母，零应测独立判断",
+      "observable": "门限结果和应测数量一并返回",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "coverage"
+      ],
+      "source_anchors": [
+        "sandweave/coverage.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/coverage.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "qa-difference-overlap",
+      "task_type": "质量保障",
+      "capability_family": "型面交集",
+      "subject": "型面交集",
+      "state": "对读",
+      "invariant": "只在同整面坐标系的交集解释数值差",
+      "observable": "对读数量与最大差和相应坐标",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "qa-difference-state",
+      "task_type": "质量保障",
+      "capability_family": "状态变化",
+      "subject": "状态变化",
+      "state": "共同窗口",
+      "invariant": "仅共有实测产生数值差",
+      "observable": "缺测、实测及遮罩转变另有统计",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/cells.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/cells.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "qa-absolute-view",
+      "task_type": "质量保障",
+      "capability_family": "摘件",
+      "subject": "摘件",
+      "state": "可复读",
+      "invariant": "局部窗口用原物理坐标且只能缩小",
+      "observable": "再摘的左上角与原坐标一致",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "crop"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "excerpt"
+        ]
+      }
+    },
+    {
+      "id": "qa-readback-release",
+      "task_type": "质量保障",
+      "capability_family": "成品",
+      "subject": "成品",
+      "state": "可下载",
+      "invariant": "对用户可见前成品复读等于源表",
+      "observable": "合法制件返回二进制，非法不返回",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/sourceform.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/sourceform.py"
+        ],
+        "functions": [
+          "deliver"
+        ]
+      }
+    },
+    {
+      "id": "qa-row-choice",
+      "task_type": "质量保障",
+      "capability_family": "行表达",
+      "subject": "行表达",
+      "state": "兼容",
+      "invariant": "不同可接受表达仍复原同深度状态",
+      "observable": "同图复读摘要可不同，三态相同",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/flat.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/flat.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      }
+    },
+    {
+      "id": "qa-exact-repetition",
+      "task_type": "质量保障",
+      "capability_family": "发布回执",
+      "subject": "发布回执",
+      "state": "重复",
+      "invariant": "相同摘要重复提交同一回执",
+      "observable": "重投前后仅一条记录",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "qa-publish-compare",
+      "task_type": "质量保障",
+      "capability_family": "现行修订",
+      "subject": "现行修订",
+      "state": "竞争",
+      "invariant": "更高修订且所见等于事务内现行版",
+      "observable": "不匹配返回冲突且修订不前进",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "qa-release-scope",
+      "task_type": "质量保障",
+      "capability_family": "整面原件",
+      "subject": "整面原件",
+      "state": "确认",
+      "invariant": "即使摘件尺寸等于整面也拒收",
+      "observable": "摘件检验通过但交接失败",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/artifact.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/artifact.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "qa-archive-recall",
+      "task_type": "质量保障",
+      "capability_family": "归档字节",
+      "subject": "归档字节",
+      "state": "校验后取回",
+      "invariant": "摘要、元信息与原件三者一致",
+      "observable": "精确下载或损坏故障",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "recall"
+      ],
+      "source_anchors": [
+        "sandweave/recall.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/recall.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "read_verified"
+        ]
+      }
+    },
+    {
+      "id": "qa-archive-history",
+      "task_type": "质量保障",
+      "capability_family": "型面历史",
+      "subject": "型面历史",
+      "state": "分页",
+      "invariant": "现行和列表来自同读事务，修订号可跳",
+      "observable": "返回历史游标以及现行修订",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "history"
+      ],
+      "source_anchors": [
+        "sandweave/history.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/history.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "history"
+        ]
+      }
+    },
+    {
+      "id": "design-envelope-length",
+      "task_type": "技术讨论",
+      "capability_family": "封套",
+      "subject": "封套",
+      "state": "完整边界",
+      "invariant": "外封长度与剩余字节完全吻合",
+      "observable": "截尾和尾随字节定位不同",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/envelope.py",
+        "sandweave/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/envelope.py",
+          "sandweave/cursor.py"
+        ],
+        "functions": [
+          "open_envelope"
+        ]
+      }
+    },
+    {
+      "id": "design-row-boundary",
+      "task_type": "技术讨论",
+      "capability_family": "测深行",
+      "subject": "测深行",
+      "state": "窗口中",
+      "invariant": "每行按物理顺序恰好覆盖宽度",
+      "observable": "行出错时保留物理行号和偏移",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "decode"
+        ]
+      }
+    },
+    {
+      "id": "design-cell-state",
+      "task_type": "技术讨论",
+      "capability_family": "测点",
+      "subject": "测点",
+      "state": "带状态",
+      "invariant": "零值仍是实测，遮罩有意给出",
+      "observable": "取出该点深度及类别",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "point"
+      ],
+      "source_anchors": [
+        "sandweave/cells.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/cells.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "position"
+        ]
+      }
+    },
+    {
+      "id": "design-row-gaps",
+      "task_type": "技术讨论",
+      "capability_family": "缺测段",
+      "subject": "缺测段",
+      "state": "连续",
+      "invariant": "遮罩使缺测段中断",
+      "observable": "原坐标给出缺测的半开端点",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "gaps"
+      ],
+      "source_anchors": [
+        "sandweave/gaps.py",
+        "sandweave/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/gaps.py",
+          "sandweave/model.py"
+        ],
+        "functions": [
+          "gap_segments"
+        ]
+      }
+    },
+    {
+      "id": "design-area-verdict",
+      "task_type": "技术讨论",
+      "capability_family": "矩形",
+      "subject": "矩形",
+      "state": "应测",
+      "invariant": "遮罩不参与分母，零应测独立判断",
+      "observable": "门限结果和应测数量一并返回",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "coverage"
+      ],
+      "source_anchors": [
+        "sandweave/coverage.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/coverage.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "design-difference-overlap",
+      "task_type": "技术讨论",
+      "capability_family": "型面交集",
+      "subject": "型面交集",
+      "state": "对读",
+      "invariant": "只在同整面坐标系的交集解释数值差",
+      "observable": "对读数量与最大差和相应坐标",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "design-difference-state",
+      "task_type": "技术讨论",
+      "capability_family": "状态变化",
+      "subject": "状态变化",
+      "state": "共同窗口",
+      "invariant": "仅共有实测产生数值差",
+      "observable": "缺测、实测及遮罩转变另有统计",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/cells.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/cells.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "design-absolute-view",
+      "task_type": "技术讨论",
+      "capability_family": "摘件",
+      "subject": "摘件",
+      "state": "可复读",
+      "invariant": "局部窗口用原物理坐标且只能缩小",
+      "observable": "再摘的左上角与原坐标一致",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "crop"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "excerpt"
+        ]
+      }
+    },
+    {
+      "id": "design-readback-release",
+      "task_type": "技术讨论",
+      "capability_family": "成品",
+      "subject": "成品",
+      "state": "可下载",
+      "invariant": "对用户可见前成品复读等于源表",
+      "observable": "合法制件返回二进制，非法不返回",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/sourceform.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/sourceform.py"
+        ],
+        "functions": [
+          "deliver"
+        ]
+      }
+    },
+    {
+      "id": "design-row-choice",
+      "task_type": "技术讨论",
+      "capability_family": "行表达",
+      "subject": "行表达",
+      "state": "兼容",
+      "invariant": "不同可接受表达仍复原同深度状态",
+      "observable": "同图复读摘要可不同，三态相同",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/flat.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/flat.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      }
+    },
+    {
+      "id": "design-exact-repetition",
+      "task_type": "技术讨论",
+      "capability_family": "发布回执",
+      "subject": "发布回执",
+      "state": "重复",
+      "invariant": "相同摘要重复提交同一回执",
+      "observable": "重投前后仅一条记录",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "design-publish-compare",
+      "task_type": "技术讨论",
+      "capability_family": "现行修订",
+      "subject": "现行修订",
+      "state": "竞争",
+      "invariant": "更高修订且所见等于事务内现行版",
+      "observable": "不匹配返回冲突且修订不前进",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "design-release-scope",
+      "task_type": "技术讨论",
+      "capability_family": "整面原件",
+      "subject": "整面原件",
+      "state": "确认",
+      "invariant": "即使摘件尺寸等于整面也拒收",
+      "observable": "摘件检验通过但交接失败",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/artifact.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/artifact.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "design-archive-recall",
+      "task_type": "技术讨论",
+      "capability_family": "归档字节",
+      "subject": "归档字节",
+      "state": "校验后取回",
+      "invariant": "摘要、元信息与原件三者一致",
+      "observable": "精确下载或损坏故障",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "recall"
+      ],
+      "source_anchors": [
+        "sandweave/recall.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/recall.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "read_verified"
+        ]
+      }
+    },
+    {
+      "id": "design-archive-history",
+      "task_type": "技术讨论",
+      "capability_family": "型面历史",
+      "subject": "型面历史",
+      "state": "分页",
+      "invariant": "现行和列表来自同读事务，修订号可跳",
+      "observable": "返回历史游标以及现行修订",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "history"
+      ],
+      "source_anchors": [
+        "sandweave/history.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/history.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "history"
+        ]
+      }
+    },
+    {
+      "id": "ops-envelope-length",
+      "task_type": "部署运维",
+      "capability_family": "封套",
+      "subject": "封套",
+      "state": "完整边界",
+      "invariant": "外封长度与剩余字节完全吻合",
+      "observable": "截尾和尾随字节定位不同",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/envelope.py",
+        "sandweave/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/envelope.py",
+          "sandweave/cursor.py"
+        ],
+        "functions": [
+          "open_envelope"
+        ]
+      }
+    },
+    {
+      "id": "ops-row-boundary",
+      "task_type": "部署运维",
+      "capability_family": "测深行",
+      "subject": "测深行",
+      "state": "窗口中",
+      "invariant": "每行按物理顺序恰好覆盖宽度",
+      "observable": "行出错时保留物理行号和偏移",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "inspect"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "decode"
+        ]
+      }
+    },
+    {
+      "id": "ops-cell-state",
+      "task_type": "部署运维",
+      "capability_family": "测点",
+      "subject": "测点",
+      "state": "带状态",
+      "invariant": "零值仍是实测，遮罩有意给出",
+      "observable": "取出该点深度及类别",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "point"
+      ],
+      "source_anchors": [
+        "sandweave/cells.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/cells.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "position"
+        ]
+      }
+    },
+    {
+      "id": "ops-row-gaps",
+      "task_type": "部署运维",
+      "capability_family": "缺测段",
+      "subject": "缺测段",
+      "state": "连续",
+      "invariant": "遮罩使缺测段中断",
+      "observable": "原坐标给出缺测的半开端点",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "gaps"
+      ],
+      "source_anchors": [
+        "sandweave/gaps.py",
+        "sandweave/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/gaps.py",
+          "sandweave/model.py"
+        ],
+        "functions": [
+          "gap_segments"
+        ]
+      }
+    },
+    {
+      "id": "ops-area-verdict",
+      "task_type": "部署运维",
+      "capability_family": "矩形",
+      "subject": "矩形",
+      "state": "应测",
+      "invariant": "遮罩不参与分母，零应测独立判断",
+      "observable": "门限结果和应测数量一并返回",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "coverage"
+      ],
+      "source_anchors": [
+        "sandweave/coverage.py",
+        "sandweave/view.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/coverage.py",
+          "sandweave/view.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "ops-difference-overlap",
+      "task_type": "部署运维",
+      "capability_family": "型面交集",
+      "subject": "型面交集",
+      "state": "对读",
+      "invariant": "只在同整面坐标系的交集解释数值差",
+      "observable": "对读数量与最大差和相应坐标",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "ops-difference-state",
+      "task_type": "部署运维",
+      "capability_family": "状态变化",
+      "subject": "状态变化",
+      "state": "共同窗口",
+      "invariant": "仅共有实测产生数值差",
+      "observable": "缺测、实测及遮罩转变另有统计",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "sandweave/difference.py",
+        "sandweave/cells.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/difference.py",
+          "sandweave/cells.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "ops-absolute-view",
+      "task_type": "部署运维",
+      "capability_family": "摘件",
+      "subject": "摘件",
+      "state": "可复读",
+      "invariant": "局部窗口用原物理坐标且只能缩小",
+      "observable": "再摘的左上角与原坐标一致",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "crop"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/geometry.py"
+        ],
+        "functions": [
+          "excerpt"
+        ]
+      }
+    },
+    {
+      "id": "ops-readback-release",
+      "task_type": "部署运维",
+      "capability_family": "成品",
+      "subject": "成品",
+      "state": "可下载",
+      "invariant": "对用户可见前成品复读等于源表",
+      "observable": "合法制件返回二进制，非法不返回",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/artifact.py",
+        "sandweave/sourceform.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/artifact.py",
+          "sandweave/sourceform.py"
+        ],
+        "functions": [
+          "deliver"
+        ]
+      }
+    },
+    {
+      "id": "ops-row-choice",
+      "task_type": "部署运维",
+      "capability_family": "行表达",
+      "subject": "行表达",
+      "state": "兼容",
+      "invariant": "不同可接受表达仍复原同深度状态",
+      "observable": "同图复读摘要可不同，三态相同",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "mint"
+      ],
+      "source_anchors": [
+        "sandweave/rowframe.py",
+        "sandweave/flat.py",
+        "sandweave/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/rowframe.py",
+          "sandweave/flat.py",
+          "sandweave/runs.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      }
+    },
+    {
+      "id": "ops-exact-repetition",
+      "task_type": "部署运维",
+      "capability_family": "发布回执",
+      "subject": "发布回执",
+      "state": "重复",
+      "invariant": "相同摘要重复提交同一回执",
+      "observable": "重投前后仅一条记录",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "ops-publish-compare",
+      "task_type": "部署运维",
+      "capability_family": "现行修订",
+      "subject": "现行修订",
+      "state": "竞争",
+      "invariant": "更高修订且所见等于事务内现行版",
+      "observable": "不匹配返回冲突且修订不前进",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "ops-release-scope",
+      "task_type": "部署运维",
+      "capability_family": "整面原件",
+      "subject": "整面原件",
+      "state": "确认",
+      "invariant": "即使摘件尺寸等于整面也拒收",
+      "observable": "摘件检验通过但交接失败",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "sandweave/handover.py",
+        "sandweave/artifact.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/handover.py",
+          "sandweave/artifact.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "ops-archive-recall",
+      "task_type": "部署运维",
+      "capability_family": "归档字节",
+      "subject": "归档字节",
+      "state": "校验后取回",
+      "invariant": "摘要、元信息与原件三者一致",
+      "observable": "精确下载或损坏故障",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "recall"
+      ],
+      "source_anchors": [
+        "sandweave/recall.py",
+        "sandweave/receipt.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/recall.py",
+          "sandweave/receipt.py"
+        ],
+        "functions": [
+          "read_verified"
+        ]
+      }
+    },
+    {
+      "id": "ops-archive-history",
+      "task_type": "部署运维",
+      "capability_family": "型面历史",
+      "subject": "型面历史",
+      "state": "分页",
+      "invariant": "现行和列表来自同读事务，修订号可跳",
+      "observable": "返回历史游标以及现行修订",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "history"
+      ],
+      "source_anchors": [
+        "sandweave/history.py",
+        "sandweave/archive_db.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "sandweave/history.py",
+          "sandweave/archive_db.py"
+        ],
+        "functions": [
+          "history"
+        ]
+      }
+    }
+  ]
+}

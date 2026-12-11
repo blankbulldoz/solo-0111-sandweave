@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>砂纹 · 铸型压痕图交接台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="mast"><div class="brand"><span class="mark" aria-hidden="true">▥</span><div><p>型面测绘</p><h1>砂纹交接台</h1></div></div><p class="local"><span></span>本机工位</p></header>
+  <main class="desk">
+    <aside class="stack" aria-label="交接操作">
+      <section class="sheet">
+        <h2>交接件</h2>
+        <label class="upload" for="wire"><b>选择压痕图</b><span id="filename">支持 SWM，最大 168 KiB</span></label><input type="file" id="wire" accept=".swm" aria-label="选择压痕图">
+        <div class="actions"><button id="sample" class="subtle">打开北模样件</button><button id="inspect">复读原件</button></div>
+        <label class="secondary">复扫对照件<input type="file" id="right" accept=".swm"></label>
+        <div class="formline"><label>限差（微米）<input id="tolerance" type="number" min="0" max="65533" value="4"></label><button id="compare" class="outline">对读</button></div>
+        <button id="paired" class="textbutton">载入示例复扫件</button>
+      </section>
+      <section class="sheet">
+        <h2>定位与摘件</h2>
+        <div class="dimensions"><label>横坐标<input id="x" type="number" value="-4"></label><label>纵坐标<input id="y" type="number" value="12"></label><label>宽<input id="w" type="number" min="1" max="256" value="8"></label><label>高<input id="h" type="number" min="1" max="256" value="6"></label></div>
+        <div class="actions"><button id="point" class="outline">查点</button><button id="gaps" class="outline">查该行缺测</button><button id="crop" class="outline">下载矩形摘件</button></div>
+        <div class="formline"><label>最低齐测（%）<input id="threshold" type="number" min="0" max="100" value="85"></label><button id="coverage" class="outline">核定区域</button></div>
+      </section>
+      <section class="sheet">
+        <h2>制取压痕图</h2>
+        <details><summary>编辑源表</summary><label class="source">源表 JSON<textarea id="source" spellcheck="false" rows="8"></textarea></label></details>
+        <div class="formline"><label>行表达<select id="mode"><option value="auto">逐行自动</option><option value="flat">定长</option><option value="runs">行程</option></select></label><button id="mint" class="outline">制件并复读</button></div>
+      </section>
+    </aside>
+    <div class="workspace stack">
+      <section class="sheet board" aria-labelledby="map-title">
+        <div class="board-top"><div><p class="eyebrow">物理坐标</p><h2 id="map-title">等待复读</h2><p id="map-meta">请选择原件，或打开合成样件。</p></div><span id="kind" class="chip" hidden></span></div>
+        <dl class="meters"><div><dt>实测</dt><dd id="measured">—</dd></div><div><dt>缺测</dt><dd id="unknown">—</dd></div><div><dt>遮罩</dt><dd id="masked">—</dd></div></dl>
+        <div id="plot-empty" class="plot-empty">读图结果将在这里显示</div>
+        <div id="plot" class="plot" hidden><div id="axis" class="axis"></div><canvas id="map" aria-label="压痕图，可在定位区填写坐标查询"></canvas><p id="axis-bottom" class="axis"></p></div>
+        <div class="legend"><span><i class="measured"></i>实测深度</span><span><i class="unknown"></i>缺测</span><span><i class="masked"></i>遮罩</span></div>
+      </section>
+      <section class="sheet outcome"><h2>复核结果</h2><p id="message" role="status">工位就绪。</p><div id="result"></div></section>
+      <section class="sheet"><h2>修订交接</h2><div class="archive-controls"><label>型面号<input id="panel" maxlength="16" value="NORTH-M"></label><label>所见修订<input id="expected" type="number" min="0" value="0"></label><button id="publish">确认整面交接</button><button id="history" class="outline">查看历史</button></div><div id="records"></div></section>
+    </div>
+  </main>
+  <script type="module" src="/desk.js"></script>
+</body>
+</html>

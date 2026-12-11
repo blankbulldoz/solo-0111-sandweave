@@ -1,0 +1,322 @@
+{
+  "name": "砂纹 · 铸型压痕图交接台",
+  "slug": "sandweave",
+  "project_shape": "fullstack",
+  "project_domain": "系统与存储",
+  "project_subdirection": "畸形字节流对抗编解码",
+  "description": "二进制铸型压痕图的复读、几何复核与交接归档",
+  "primary_interface": "简体中文网页和本机 HTTP",
+  "modules": [
+    {
+      "id": "transport",
+      "name": "工位 HTTP",
+      "owns": "请求大小、并行接入、故障状态及响应",
+      "paths": [
+        "sandweave/server.py",
+        "sandweave/request.py",
+        "sandweave/operations.py",
+        "sandweave/reply.py",
+        "sandweave/faults.py",
+        "sandweave/limits.py",
+        "sandweave/assets.py"
+      ]
+    },
+    {
+      "id": "boundary",
+      "name": "封套边界",
+      "owns": "外封声明、CRC、绝对字节位置和整件终止",
+      "paths": [
+        "sandweave/cursor.py",
+        "sandweave/envelope.py"
+      ]
+    },
+    {
+      "id": "rows",
+      "name": "行表达",
+      "owns": "行序、行 CRC、两种读数编码和整图复读",
+      "paths": [
+        "sandweave/flat.py",
+        "sandweave/runs.py",
+        "sandweave/rowframe.py",
+        "sandweave/codec.py"
+      ]
+    },
+    {
+      "id": "terrain",
+      "name": "型面坐标",
+      "owns": "整面身份、物理窗口、三态和值域、源表",
+      "paths": [
+        "sandweave/geometry.py",
+        "sandweave/model.py",
+        "sandweave/cells.py",
+        "sandweave/sourceform.py"
+      ]
+    },
+    {
+      "id": "review",
+      "name": "现场复核",
+      "owns": "定位、齐测、缺测段和重叠差分",
+      "paths": [
+        "sandweave/view.py",
+        "sandweave/gaps.py",
+        "sandweave/coverage.py",
+        "sandweave/difference.py"
+      ]
+    },
+    {
+      "id": "artifact",
+      "name": "交接成品",
+      "owns": "读数矩形摘件和制件后的严格复读",
+      "paths": [
+        "sandweave/artifact.py"
+      ]
+    },
+    {
+      "id": "archive",
+      "name": "确认归档",
+      "owns": "修订事务、现行版、精确取回和历史窗口",
+      "paths": [
+        "sandweave/archive_db.py",
+        "sandweave/handover.py",
+        "sandweave/recall.py",
+        "sandweave/receipt.py",
+        "sandweave/history.py"
+      ]
+    },
+    {
+      "id": "workbench",
+      "name": "中文工位",
+      "owns": "本机文件、物理坐标图、操作结果与下载",
+      "paths": [
+        "web/controls.js",
+        "web/desk.js",
+        "web/grid.js",
+        "web/index.html",
+        "web/result.js",
+        "web/style.css",
+        "web/wire.js"
+      ]
+    },
+    {
+      "id": "specimens",
+      "name": "合成样件复现",
+      "owns": "北模、复扫和最大规模源表，真实工位走查",
+      "paths": [
+        "sandweave/examples.py",
+        "sandweave/specimens.py",
+        "sandweave/walkthrough.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "mint",
+      "name": "制件",
+      "entry": "POST /api/mint",
+      "steps": [
+        "源表通过字段和窗口验证",
+        "分行选表示并写出外封",
+        "严格复读成功后供下载"
+      ],
+      "module_ids": [
+        "transport",
+        "terrain",
+        "rows",
+        "boundary",
+        "artifact"
+      ],
+      "success": "合法的精确制件",
+      "failure": "缺行无成品",
+      "verification": "python3 -m sandweave.walkthrough mint"
+    },
+    {
+      "id": "inspect",
+      "name": "复读",
+      "entry": "POST /api/inspect",
+      "steps": [
+        "取得完整封套",
+        "逐行复读后确认三态",
+        "展示绝对窗口及表达计数"
+      ],
+      "module_ids": [
+        "transport",
+        "boundary",
+        "rows",
+        "terrain",
+        "review"
+      ],
+      "success": "完整网格及摘要",
+      "failure": "截尾整件拒绝",
+      "verification": "python3 -m sandweave.walkthrough inspect"
+    },
+    {
+      "id": "point",
+      "name": "查点",
+      "entry": "POST /api/point",
+      "steps": [
+        "严格复读原件",
+        "按绝对坐标映射窗口位置",
+        "返回该位置三态"
+      ],
+      "module_ids": [
+        "transport",
+        "rows",
+        "terrain",
+        "review"
+      ],
+      "success": "实测零值",
+      "failure": "窗口外拒绝",
+      "verification": "python3 -m sandweave.walkthrough point"
+    },
+    {
+      "id": "gaps",
+      "name": "行缺测",
+      "entry": "POST /api/gaps",
+      "steps": [
+        "核对行在窗口内",
+        "确定相连缺测直到实测或遮罩",
+        "返回绝对坐标区间"
+      ],
+      "module_ids": [
+        "transport",
+        "rows",
+        "terrain",
+        "review"
+      ],
+      "success": "真正需要补测的半开段",
+      "failure": "窗口外行拒绝",
+      "verification": "python3 -m sandweave.walkthrough gaps"
+    },
+    {
+      "id": "coverage",
+      "name": "齐测",
+      "entry": "POST /api/coverage",
+      "steps": [
+        "验证矩形",
+        "统计三态和应测总数",
+        "输出门限结果"
+      ],
+      "module_ids": [
+        "transport",
+        "rows",
+        "terrain",
+        "review"
+      ],
+      "success": "应测分母以及门限",
+      "failure": "全遮罩明确分类",
+      "verification": "python3 -m sandweave.walkthrough coverage"
+    },
+    {
+      "id": "compare",
+      "name": "对读",
+      "entry": "POST /api/compare",
+      "steps": [
+        "双件严格复读",
+        "核对坐标体系与交集",
+        "区分共有实测差及状态变化"
+      ],
+      "module_ids": [
+        "transport",
+        "boundary",
+        "rows",
+        "terrain",
+        "review"
+      ],
+      "success": "共有读数及状态变化分开统计",
+      "failure": "任一损件停止对读",
+      "verification": "python3 -m sandweave.walkthrough compare"
+    },
+    {
+      "id": "crop",
+      "name": "矩形摘件",
+      "entry": "POST /api/crop",
+      "steps": [
+        "确认原件",
+        "按绝对坐标摘取区域",
+        "以摘件类别成品复读"
+      ],
+      "module_ids": [
+        "transport",
+        "rows",
+        "terrain",
+        "artifact",
+        "boundary"
+      ],
+      "success": "复读保留摘件类别和物理坐标",
+      "failure": "越界不给文件",
+      "verification": "python3 -m sandweave.walkthrough crop"
+    },
+    {
+      "id": "publish",
+      "name": "确认交接",
+      "entry": "POST /api/publish",
+      "steps": [
+        "完整复读及类别检查",
+        "校验所见版本及现行原件",
+        "原字节与现行修订事务写入"
+      ],
+      "module_ids": [
+        "transport",
+        "boundary",
+        "rows",
+        "terrain",
+        "archive"
+      ],
+      "success": "回执与历史可见",
+      "failure": "截尾无记录或过时冲突",
+      "verification": "python3 -m sandweave.walkthrough publish"
+    },
+    {
+      "id": "recall",
+      "name": "取回原件",
+      "entry": "POST /api/recall",
+      "steps": [
+        "按精确摘要取件",
+        "复核字节、图面与元信息",
+        "下载原始字节"
+      ],
+      "module_ids": [
+        "transport",
+        "boundary",
+        "rows",
+        "archive"
+      ],
+      "success": "与当时接纳的字节相同",
+      "failure": "不存在时返回缺件状态",
+      "verification": "python3 -m sandweave.walkthrough recall"
+    },
+    {
+      "id": "history",
+      "name": "修订历史",
+      "entry": "POST /api/history",
+      "steps": [
+        "校验型面号",
+        "在同一档案读取事务中取现行与倒序记录",
+        "按页边界标明后续"
+      ],
+      "module_ids": [
+        "transport",
+        "terrain",
+        "archive"
+      ],
+      "success": "现行与可取回的修订列表",
+      "failure": "型面号格式出错时报错",
+      "verification": "python3 -m sandweave.walkthrough history"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "error_propagation",
+      "versioning_audit",
+      "snapshot_consistency",
+      "export_freeze",
+      "capacity",
+      "idempotency",
+      "policy_rules",
+      "snapshot_consistency",
+      "concurrency",
+      "resource_lifecycle"
+    ]
+  }
+}

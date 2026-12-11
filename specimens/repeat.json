@@ -1,0 +1,72 @@
+{
+  "panel": "NORTH-M",
+  "revision": 3,
+  "full": {
+    "x": -4,
+    "y": 12,
+    "w": 8,
+    "h": 6
+  },
+  "rows": [
+    [
+      0,
+      2,
+      null,
+      7,
+      "masked",
+      11,
+      12,
+      13
+    ],
+    [
+      1,
+      null,
+      "masked",
+      8,
+      "masked",
+      11,
+      12,
+      14
+    ],
+    [
+      -3,
+      -2,
+      null,
+      null,
+      15,
+      11,
+      13,
+      15
+    ],
+    [
+      "masked",
+      "masked",
+      -2,
+      0,
+      9,
+      null,
+      null,
+      16
+    ],
+    [
+      2,
+      2,
+      2,
+      0,
+      10,
+      null,
+      null,
+      17
+    ],
+    [
+      null,
+      null,
+      null,
+      "masked",
+      10,
+      12,
+      14,
+      18
+    ]
+  ]
+}

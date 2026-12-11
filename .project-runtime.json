@@ -1,0 +1,54 @@
+{
+  "language": "Python",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "build_command": "python3 -m compileall -q sandweave",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "mint",
+      "command": "python3 -m sandweave.walkthrough mint"
+    },
+    {
+      "workflow_id": "inspect",
+      "command": "python3 -m sandweave.walkthrough inspect"
+    },
+    {
+      "workflow_id": "point",
+      "command": "python3 -m sandweave.walkthrough point"
+    },
+    {
+      "workflow_id": "gaps",
+      "command": "python3 -m sandweave.walkthrough gaps"
+    },
+    {
+      "workflow_id": "coverage",
+      "command": "python3 -m sandweave.walkthrough coverage"
+    },
+    {
+      "workflow_id": "compare",
+      "command": "python3 -m sandweave.walkthrough compare"
+    },
+    {
+      "workflow_id": "crop",
+      "command": "python3 -m sandweave.walkthrough crop"
+    },
+    {
+      "workflow_id": "publish",
+      "command": "python3 -m sandweave.walkthrough publish"
+    },
+    {
+      "workflow_id": "recall",
+      "command": "python3 -m sandweave.walkthrough recall"
+    },
+    {
+      "workflow_id": "history",
+      "command": "python3 -m sandweave.walkthrough history"
+    }
+  ]
+}
